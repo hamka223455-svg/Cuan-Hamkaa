@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tes jaringan</title>
+<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:16px;max-width:520px;margin:auto;color:#111;background:#fff}h1{font-size:20px;margin:0 0 6px}button{font:inherit;padding:14px;border-radius:12px;border:0;background:#b4122c;color:#fff;font-weight:700;width:100%;margin:12px 0}.r{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;display:flex;justify-content:space-between;gap:10px;word-break:break-word}.ok{border-color:#1b8a4b;background:#eefbf3}.sl{border-color:#d99a00;background:#fff8e1}.bad{border-color:#d23b2e;background:#fdeeee}small{color:#666}b{white-space:nowrap}</style></head>
+<body><h1>Tes jaringan</h1><small>Jalankan saat memakai <b>data seluler</b>. Ini mengukur kecepatan ke tiap layanan yang dipakai web Toko dan Cuan. Screenshot hasilnya.</small>
+<button id="go">Mulai tes</button><div id="o"></div>
+<script>
+var o=document.getElementById("o");
+function row(n,t,c,x){var d=document.createElement("div");d.className="r "+c;d.innerHTML="<span></span><b></b>";d.firstChild.textContent=n;d.lastChild.textContent=t;o.appendChild(d);return d}
+function timed(name,fn,lim){return new Promise(function(done){var t0=performance.now(),to=setTimeout(function(){row(name,"timeout "+Math.round(lim/1000)+" dtk","bad");done()},lim);
+fn().then(function(info){clearTimeout(to);var ms=Math.round(performance.now()-t0);row(name,ms+" ms"+(info?" "+info:""),ms<1500?"ok":ms<5000?"sl":"bad");done()}).catch(function(e){clearTimeout(to);row(name,"gagal: "+(e&&e.message||e),"bad");done()})})}
+function f(u,opt){return fetch(u,Object.assign({cache:"no-store",mode:"no-cors"},opt||{}))}
+function ws(u){return new Promise(function(res,rej){var w=new WebSocket(u);w.onopen=function(){w.close();res("")};w.onerror=function(){rej(new Error("tidak tersambung"))}})}
+document.getElementById("go").onclick=async function(){
+ o.innerHTML="";
+ var c=navigator.connection||{};row("Jenis koneksi (dari browser)",(c.effectiveType||"?")+(c.downlink?" · "+c.downlink+" Mbps":"")+(c.rtt?" · RTT "+c.rtt+" ms":""),"");
+ var DB="cuan-aab0b-default-rtdb.asia-southeast1.firebasedatabase.app";
+ await timed("GitHub Pages (web kita)",function(){return f(location.origin+"/")},15000);
+ await timed("Google gstatic (kode Firebase)",function(){return f("https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js").then(function(){return""})},20000);
+ await timed("Firebase login (identitytoolkit)",function(){return f("https://identitytoolkit.googleapis.com/")},15000);
+ await timed("Firebase token (securetoken)",function(){return f("https://securetoken.googleapis.com/")},15000);
+ await timed("Database Firebase (HTTP)",function(){return fetch("https://"+DB+"/.json?shallow=true&limitToFirst=1",{cache:"no-store"}).then(function(r){return "status "+r.status})},15000);
+ await timed("Database Firebase (WebSocket)",function(){return ws("wss://"+DB+"/.ws?v=5&ns=cuan-aab0b-default-rtdb")},15000);
+ await timed("Worker notifikasi (Cloudflare)",function(){return f("https://tokocuan-push.sitinurul591.workers.dev/")},15000);
+ var t0=performance.now();try{var r=await fetch("https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js",{cache:"no-store"});var b=await r.arrayBuffer();var s=(performance.now()-t0)/1000;row("Unduh kode database ("+Math.round(b.byteLength/1024)+" KB)",s.toFixed(1)+" dtk · "+Math.round(b.byteLength/1024/s)+" KB/dtk",s<2?"ok":s<8?"sl":"bad")}catch(e){row("Unduh kode database","gagal: "+(e&&e.message||e),"bad")}
+ row("Selesai","","");
+};
+</script></body></html>
