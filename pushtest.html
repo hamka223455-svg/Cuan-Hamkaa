@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tes push</title>
+<style>body{font:15px/1.5 system-ui,sans-serif;margin:0;padding:16px;background:#fff;color:#111}h1{font-size:20px;margin:0 0 8px}button{font:inherit;padding:12px 18px;border-radius:12px;border:0;background:#b4122c;color:#fff;font-weight:700;width:100%;margin:10px 0}.r{border:1px solid #ddd;border-radius:10px;padding:10px;margin:8px 0;word-break:break-word}.ok{border-color:#1b8a4b;background:#eefbf3}.bad{border-color:#d23b2e;background:#fdeeee}small{color:#666}</style></head>
+<body><h1>Tes pendaftaran push</h1>
+<small>Halaman sementara untuk mencari penyebab gagal daftar notifikasi. Setelah selesai, boleh dihapus dari GitHub.</small>
+<button id="go">Mulai tes</button><div id="out"></div>
+<script>
+var KEY="BE7r0kCAQvvS9uaCEMdWb6OqgcSFLsoxlkEyd2aloJQwiLkCR_ao9fGT7lAA1v2nNO0mUZjCfKzp-LO2Fc2vZQc";
+var out=document.getElementById("out");
+function add(t,c){var d=document.createElement("div");d.className="r "+(c||"");d.textContent=t;out.appendChild(d)}
+function b64(s){s=(s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/");var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function err(e){return (e&&e.name?e.name+" - ":"")+(e&&e.message||e)}
+async function attempt(reg,label,opts){
+  try{var o=await reg.pushManager.getSubscription();o&&await o.unsubscribe()}catch(e){}
+  try{var s=await Promise.race([reg.pushManager.subscribe(opts),new Promise(function(_,j){setTimeout(function(){j(new Error("timeout 20 detik"))},20000)})]);
+    add("OK  "+label+" -> "+s.endpoint.slice(0,60)+"...","ok");try{await s.unsubscribe()}catch(e){}}
+  catch(e){add("GAGAL  "+label+" -> "+err(e),"bad")}
+}
+document.getElementById("go").onclick=async function(){
+  out.innerHTML="";
+  add("Browser: "+navigator.userAgent);
+  add("Online: "+navigator.onLine+" | koneksi: "+((navigator.connection&&navigator.connection.effectiveType)||"?"));
+  add("Izin notifikasi: "+Notification.permission);
+  if(!("serviceWorker" in navigator)||!("PushManager" in window))return add("Browser tidak mendukung push","bad");
+  var reg;try{reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;add("Service worker aktif, scope: "+reg.scope,"ok")}catch(e){return add("Service worker gagal: "+err(e),"bad")}
+  await attempt(reg,"1) tanpa kunci",{userVisibleOnly:true});
+  await attempt(reg,"2) dengan kunci web kita",{userVisibleOnly:true,applicationServerKey:b64(KEY)});
+  try{var kp=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);var raw=new Uint8Array(await crypto.subtle.exportKey("raw",kp.publicKey));
+    await attempt(reg,"3) dengan kunci acak baru",{userVisibleOnly:true,applicationServerKey:raw})}catch(e){add("Kunci acak gagal dibuat: "+err(e),"bad")}
+  add("Selesai. Screenshot semua kotak di atas.");
+};
+</script></body></html>
