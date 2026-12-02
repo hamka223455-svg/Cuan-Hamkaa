@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aktifkan notifikasi</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;margin:0;padding:18px;background:#fff;color:#111;max-width:520px;margin:auto}h1{font-size:21px;margin:0 0 6px}button{font:inherit;padding:14px 18px;border-radius:12px;border:0;background:#b4122c;color:#fff;font-weight:700;width:100%;margin:12px 0}.r{border-radius:10px;padding:12px;margin:10px 0;word-break:break-word;border:1px solid #ddd}.ok{border-color:#1b8a4b;background:#eefbf3}.bad{border-color:#d23b2e;background:#fdeeee}small,.m{color:#666}ol{padding-left:20px}</style></head>
+<body><h1>Aktifkan notifikasi</h1>
+<p class="m">Pakai halaman ini saat HP memakai <b>data seluler</b> (Wi-Fi dimatikan), kalau pendaftaran notifikasi gagal di Wi-Fi.</p>
+<button id="go">Aktifkan sekarang</button><div id="out"></div>
+<ol class="m"><li>Matikan Wi-Fi, pakai data seluler.</li><li>Tekan tombol di atas sampai muncul kotak hijau.</li><li>Nyalakan Wi-Fi lagi, buka web seperti biasa, dan login.</li><li>Buka Saya, lalu Notifikasi, lalu tekan <b>Daftarkan ulang</b>. Statusnya harus <b>Terdaftar</b>.</li></ol>
+<script>
+var KEY="BE7r0kCAQvvS9uaCEMdWb6OqgcSFLsoxlkEyd2aloJQwiLkCR_ao9fGT7lAA1v2nNO0mUZjCfKzp-LO2Fc2vZQc";
+var out=document.getElementById("out");
+function add(t,c){var d=document.createElement("div");d.className="r "+(c||"");d.textContent=t;out.appendChild(d)}
+function b64(s){s=(s+"=".repeat((4-s.length%4)%4)).replace(/-/g,"+").replace(/_/g,"/");var r=atob(s),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
+function err(e){return (e&&e.name?e.name+" - ":"")+(e&&e.message||e)}
+document.getElementById("go").onclick=async function(){
+  out.innerHTML="";
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window))return add("Browser ini tidak mendukung notifikasi.","bad");
+    if(Notification.permission==="default")await Notification.requestPermission();
+    if(Notification.permission!=="granted")return add("Izin notifikasi belum diizinkan. Izinkan lewat setelan situs Chrome, lalu coba lagi.","bad");
+    var reg=await navigator.serviceWorker.register("sw.js");await navigator.serviceWorker.ready;
+    var s=await reg.pushManager.getSubscription();
+    if(!s){s=await Promise.race([reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64(KEY)}),new Promise(function(_,j){setTimeout(function(){j(new Error("timeout 25 detik, coba pindah sinyal"))},25000)})])}
+    add("BERHASIL. HP sudah siap menerima notifikasi. Sekarang nyalakan Wi-Fi, buka web, login, lalu di Saya > Notifikasi tekan Daftarkan ulang.","ok");
+  }catch(e){add("GAGAL: "+err(e),"bad")}
+};
+</script></body></html>
